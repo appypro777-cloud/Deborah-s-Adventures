@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deborahs-adventures-visual-v2';
+const CACHE_NAME = 'deborahs-adventures-visual-v4';
 const APP_SHELL = [
   './',
   './index.html',

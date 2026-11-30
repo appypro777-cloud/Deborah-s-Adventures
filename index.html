@@ -877,7 +877,7 @@ function drawParticles(g){
 const WALK_SPEED=75;
 
 function beginChestSequence(){
-  if(state.phase !== 'walk') return;
+  if(state.phase !== 'walk' || state.completedThisRun) return;
   state.dist = state.path.length;
   state.moving = false;
   state.targetDist = null;
@@ -901,12 +901,16 @@ function updateGame(dt){
         state.dist = destination;
         state.targetDist = null;
         state.moving = false;
-        if(state.dist >= state.path.length - 0.001) beginChestSequence();
       }
     } else {
       state.moving = false;
       state.animT += dt * 0.5;
     }
+
+    // One shared finish-line check serves every level. It runs after movement,
+    // even if the final tap landed a little short of the mathematical endpoint.
+    const finishTolerance = Math.max(2, state.path.length * 0.001);
+    if(state.dist >= state.path.length - finishTolerance) beginChestSequence();
 
     const p=posAt(state.path,state.dist);
     const adx=Math.abs(p.dx),ady=Math.abs(p.dy);
@@ -1075,33 +1079,39 @@ gameCv.addEventListener('pointerdown', e => {
   const rect = gameCv.getBoundingClientRect();
   const x = (e.clientX - rect.left) / (state.px * state.zoom) + state.cam.x;
   const y = (e.clientY - rect.top) / (state.px * state.zoom) + state.cam.y;
-
-  let closestDist = state.dist;
-  let minD = Infinity;
   const pts = state.path.pts;
-  
-  // Check every generated point, including the final point (the old loop skipped
-  // every other point and could miss the endpoint on some path lengths).
-  for(let i = 0; i < pts.length; i++){
-    const dx = pts[i].x - x;
-    const dy = pts[i].y - y;
-    const d = dx*dx + dy*dy;
-    if(d < minD){
-      minD = d;
-      closestDist = pts[i].d;
+  const screenScale = state.px * state.zoom;
+
+  // Project the tap onto every path segment (rather than only checking sampled
+  // vertices). This makes touch selection consistent on short and long routes.
+  let closestDist = state.dist;
+  let minD2 = Infinity;
+  for(let i = 0; i < pts.length - 1; i++){
+    const a = pts[i], b = pts[i + 1];
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const seg2 = vx*vx + vy*vy;
+    const t = seg2 > 0 ? clamp(((x-a.x)*vx + (y-a.y)*vy) / seg2, 0, 1) : 0;
+    const qx = a.x + vx*t, qy = a.y + vy*t;
+    const dx = x - qx, dy = y - qy;
+    const d2 = dx*dx + dy*dy;
+    if(d2 < minD2){
+      minD2 = d2;
+      closestDist = a.d + (b.d-a.d)*t;
     }
   }
 
-  // Make the end of the route forgiving on touch screens: tapping within 42 CSS
-  // pixels of the visible endpoint/chest always selects the true path endpoint.
+  // A generous, consistent finish zone works on all 24 generated routes.
   const end = pts[pts.length - 1];
-  const screenScale = state.px * state.zoom;
   const endpointDistancePx = Math.hypot((end.x - x) * screenScale, (end.y - y) * screenScale);
-  if(endpointDistancePx <= 42) closestDist = state.path.length;
+  const tapToPathPx = Math.sqrt(minD2) * screenScale;
+  const finalApproach = Math.max(160, state.path.length * 0.18);
+  const tappedFinish = endpointDistancePx <= 88 ||
+    (tapToPathPx <= 110 && state.path.length - closestDist <= finalApproach);
+  if(tappedFinish) closestDist = state.path.length;
 
   if(closestDist > state.dist + 0.5){
     state.targetDist = closestDist;
-  } else if(closestDist >= state.path.length - 0.5 && state.dist >= state.path.length - 0.5){
+  } else if(tappedFinish && state.dist >= state.path.length - 3){
     beginChestSequence();
   }
 });
