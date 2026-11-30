@@ -1,15 +1,16 @@
-# Deborah's Adventures — visual variant
+# Deborah's Adventures — endpoint and Level 5 fix
 
-A separate visual variant of the original Adventures of Deborah game. The original game files and original ZIP remain untouched.
+This package updates the existing GitHub Pages version without changing its URL or saved-progress key.
 
-## Visual changes in this version
-- Deborah's front-facing eyes now have matching white pixel sclera and black pixel pupils; the side-facing sprite also has a black pupil.
-- Each level now generates its own deterministic maze-like road route. The existing level palettes, backgrounds, decorations, props, landmarks, story, controls, and save logic are retained.
+## Fixes in this update
+- The path-point picker now checks every generated point, including the final endpoint.
+- A tap within 42 CSS pixels of the visible route endpoint selects the exact endpoint.
+- Reaching the endpoint reliably starts the chest, key, and completion sequence.
+- Level 5's birthday screen now also confirms that the Chocolate Key was collected and shows the normal key message.
+- The service-worker cache version is bumped so browsers can install the updated files.
 
-## Files
-- `index.html` — game
-- `manifest.json` — installable web-app metadata
-- `sw.js` — offline app-shell caching
-- `icon.svg` and `apple-touch-icon.png` — app icons
+## Upload
+Upload the contents of this folder to the root of the existing GitHub repository, replacing the files with the same names. Keep the existing repository and GitHub Pages settings. The live URL and QR code do not change.
 
-Host the contents of this folder on an HTTPS static host. This ZIP is separate from the original game package.
+## Progress preservation
+The existing localStorage key (`deborahs_adventures_visual_v1_save`) and save-data structure are unchanged. Do not press the in-game RESET PROGRESS button. As with any browser update, keep a backup of the current repository before replacing files.
